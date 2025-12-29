@@ -1,0 +1,156 @@
+{
+  "scenes": {
+    "stalingrad_start": {
+      "id": "stalingrad_start",
+      "name": "Сталинград: Начало битвы",
+      "description": "Сентябрь 1942. Немецкие войска подошли к Сталинграду. Ваша задача - организовать оборону города.",
+      "scene_type": "Боевое сражение",
+      "historical_context": "Сталинградская битва (17.07.1942 - 02.02.1943)",
+      "educational_value": 10,
+      "difficulty": 1,
+      "correct_historical_action": "Обороняться"
+    },
+    "moscow_defense": {
+      "id": "moscow_defense",
+      "name": "Оборона Москвы",
+      "description": "Октябрь 1941. Немецкие войска в 20 км от Москвы. Как защитить столицу?",
+      "scene_type": "Стратегическое решение",
+      "historical_context": "Битва за Москву (30.09.1941 - 20.04.1942)",
+      "educational_value": 8,
+      "difficulty": 1,
+      "correct_historical_action": "Обороняться"
+    },
+    "kursk_battle": {
+      "id": "kursk_battle",
+      "name": "Курская дуга",
+      "description": "Июль 1943. Крупнейшее танковое сражение. Немцы планируют операцию 'Цитадель'.",
+      "scene_type": "Боевое сражение",
+      "historical_context": "Курская битва (05.07.1943 - 23.08.1943)",
+      "educational_value": 15,
+      "difficulty": 2,
+      "correct_historical_action": "Атаковать"
+    },
+    "leningrad_siege": {
+      "id": "leningrad_siege",
+      "name": "Блокада Ленинграда",
+      "description": "Зима 1942. Город в блокаде. Как организовать снабжение по 'Дороге жизни'?",
+      "scene_type": "Логистика и снабжение",
+      "historical_context": "Блокада Ленинграда (08.09.1941 - 27.01.1944)",
+      "educational_value": 12,
+      "difficulty": 2,
+      "correct_historical_action": "Поддержка"
+    },
+    "berlin_offensive": {
+      "id": "berlin_offensive",
+      "name": "Штурм Берлина",
+      "description": "Апрель 1945. Последний штурм. Как минимизировать потери при взятии города?",
+      "scene_type": "Боевое сражение",
+      "historical_context": "Берлинская операция (16.04.1945 - 08.05.1945)",
+      "educational_value": 20,
+      "difficulty": 3,
+      "correct_historical_action": "Атаковать"
+    },
+    "yalta_conference": {
+      "id": "yalta_conference",
+      "name": "Ялтинская конференция",
+      "description": "Февраль 1945. Встреча лидеров СССР, США и Великобритании. Как отстаивать интересы СССР?",
+      "scene_type": "Дипломатическая встреча",
+      "historical_context": "Ялтинская конференция (04-11.02.1945)",
+      "educational_value": 18,
+      "difficulty": 3,
+      "correct_historical_action": "Переговоры"
+    }
+  },
+  "transition_rules": {
+    {
+  "scenes": {
+    "stalingrad_start": {
+      "id": "stalingrad_start",
+      "name": "Сталинград: Начало битвы",
+      "description": "Сентябрь 1942. Немецкие войска подошли к Сталинграду. Ваша задача - организовать оборону города.",
+      "scene_type": "Боевое сражение",
+      "historical_context": "Сталинградская битва (17.07.1942 - 02.02.1943)",
+      "educational_value": 10,
+      "difficulty": 1,
+      "correct_historical_action": "Обороняться"
+    },
+    "moscow_defense": {
+      "id": "moscow_defense",
+      "name": "Оборона Москвы",
+      "description": "Октябрь 1941. Немецкие войска в 20 км от Москвы. Как защитить столицу?",
+      "scene_type": "Стратегическое решение",
+      "historical_context": "Битва за Москву (30.09.1941 - 20.04.1942)",
+      "educational_value": 8,
+      "difficulty": 1,
+      "correct_historical_action": "Обороняться"
+    },
+    "kursk_battle": {
+      "id": "kursk_battle",
+      "name": "Курская дуга",
+      "description": "Июль 1943. Крупнейшее танковое сражение. Немцы планируют операцию 'Цитадель'.",
+      "scene_type": "Боевое сражение",
+      "historical_context": "Курская битва (05.07.1943 - 23.08.1943)",
+      "educational_value": 15,
+      "difficulty": 2,
+      "correct_historical_action": "Атаковать"
+    },
+    "leningrad_siege": {
+      "id": "leningrad_siege",
+      "name": "Блокада Ленинграда",
+      "description": "Зима 1942. Город в блокаде. Как организовать снабжение по 'Дороге жизни'?",
+      "scene_type": "Логистика и снабжение",
+      "historical_context": "Блокада Ленинграда (08.09.1941 - 27.01.1944)",
+      "educational_value": 12,
+      "difficulty": 2,
+      "correct_historical_action": "Поддержка"
+    },
+    "berlin_offensive": {
+      "id": "berlin_offensive",
+      "name": "Штурм Берлина",
+      "description": "Апрель 1945. Последний штурм. Как минимизировать потери при взятии города?",
+      "scene_type": "Боевое сражение",
+      "historical_context": "Берлинская операция (16.04.1945 - 08.05.1945)",
+      "educational_value": 20,
+      "difficulty": 3,
+      "correct_historical_action": "Атаковать"
+    },
+    "yalta_conference": {
+      "id": "yalta_conference",
+      "name": "Ялтинская конференция",
+      "description": "Февраль 1945. Встреча лидеров СССР, США и Великобритании. Как отстаивать интересы СССР?",
+      "scene_type": "Дипломатическая встреча",
+      "historical_context": "Ялтинская конференция (04-11.02.1945)",
+      "educational_value": 18,
+      "difficulty": 3,
+      "correct_historical_action": "Переговоры"
+    }
+  },
+  "transition_rules": {
+    {
+  "scenes": {
+    "stalingrad_start": {
+      "id": "stalingrad_start",
+      "name": "Сталинград: Начало битвы",
+      "description": "Сентябрь 1942. Немецкие войска подошли к Сталинграду. Ваша задача - организовать оборону города.",
+      "scene_type": "Боевое сражение",
+      "historical_context": "Сталинградская битва (17.07.1942 - 02.02.1943)",
+      "educational_value": 10,
+      "difficulty": 1,
+      "correct_historical_action": "Обороняться"
+    },
+    "moscow_defense": {
+      "id": "moscow_defense",
+      "name": "Оборона Москвы",
+      "description": "Октябрь 1941. Немецкие войска в 20 км от Москвы. Как защитить столицу?",
+      "scene_type": "Стратегическое решение",
+      "historical_context": "Битва за Москву (30.09.1941 - 20.04.1942)",
+      "educational_value": 8,
+      "difficulty": 1,
+      "correct_historical_action": "Обороняться"
+    },
+    "kursk_battle": {
+      "id": "kursk_battle",
+      "name": "Курская дуга",
+      "description": "Июль 1943. Крупнейшее танковое сражение. Немцы планируют операцию 'Цитадель'.",
+      "scene_type": "Боевое сражение",
+      "historical_context"

@@ -1,0 +1,24 @@
+{
+  "kandyba_ve": {
+    "username": "kandyba_ve",
+    "email": "asd@asd.ru",
+    "password": "3ea87a56da3844b420ec2925ae922bc731ec16a4fc44dcbeafdad49b0e61d39c",
+    "created_at": "2025-12-29T00:33:11.641685",
+    "stats": {
+      "games_played": 4,
+      "total_score": 1358.4,
+      "best_accuracy": 100
+    }
+  },
+  "123": {
+    "username": "123",
+    "email": "123@asd.com",
+    "password": "96cae35ce8a9b0244178bf28e4966c2ce1b8385723a96a6b838858cdd6ca0a1e",
+    "created_at": "2025-12-29T11:14:35.199935",
+    "stats": {
+      "games_played": 1,
+      "total_score": 330.2,
+      "best_accuracy": 96.0
+    }
+  }
+}

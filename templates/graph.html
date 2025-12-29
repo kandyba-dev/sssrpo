@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Граф сюжета - WW2 Story Learning System{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css">
+<style>
+    #graphContainer {
+        width: 100%;
+        height: 700px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        margin-bottom: 20px;
+    }
+    .legend {
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 5px;
+        margin-bottom: 20px;
+    }
+    .legend-item {
+        display: inline-block;
+        margin-right: 20px;
+    }
+    .legend-color {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        margin-right: 5px;
+        vertical-align: middle;
+    }
+    .node-tooltip {
+        max-width: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-project-diagram"></i> Граф сюжета Великой Отечественной войны</h4>
+            </div>
+            <div class="card-body">
+                <p>Визуализация всех сценариев и переходов между ними. Граф показывает возможные пути прохождения истории ВОВ.</p>
+
+                <div class="legend mb-3">
+                    <h6><i class="fas fa-key"></i> Легенда:</h6>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #97C2FC;"></span>
+                        Уровень 1 (Начальный)
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #FFB347;"></span>
+                        Уровень 2 (Средний)
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #FF6961;"></span>
+                        Уровень 3 (Продвинутый)
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #77DD77;"></span>
+                        Победа
+                    </div>
+                </div>
+
+                <div id="graphContainer"></div>
+
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-info-circle"></i> Информация о графе</h5>
+                            </div>
+                            <div class="card-body">
+                                <ul>
+                                    <li><strong>Узлы:</strong> Сцены/битвы ВОВ</li>
+                                    <li><strong>Ребра:</strong> Возможные переходы между сценами</li>
+                                    <li><strong>Цвет узлов:</strong> Уровень сложности сцены</li>
+                                    <li><strong>Подписи ребер:</strong> Действия для перехода</li>
+                                </ul>
+                                <p class="mb-0">Наведите на узел для подробной информации. Щелкните для выделения.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-list"></i> Список сцен</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Сцена</th>
+                                                <th>Тип</th>
+                                                <th>Сложность</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for scene_id, scene in scenes.items() %}
+                                            <tr>
+                                                <td>{{ scene.name }}</td>
+                                                <td>{{ scene.scene_type.value }}</td>
+                                                <td>
+                                                    {% if scene.difficulty == 1 %}
+                                                    <span class="badge bg-info">Начальный</span>
+                                                    {% elif scene.difficulty == 2 %}
+                                                    <span class="badge bg-warning">Средний</span>
+                                                    {% else %}
+                                                    <span class="badge bg-danger">Продвинутый</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Загрузка данных графа
+    $.get('/api/graph/data', function(data) {
+        // Создаем узлы для vis.js
+        const nodes = new vis.DataSet(data.nodes.map(function(node) {
+            let color = {
+                border: '#2B7CE9',
+                background: '#97C2FC',
+                highlight: {
+                    border: '#2B7CE9',
+                    background: '#D2E5FF'
+                }
+            };
+
+            // Цвет в зависимости от уровня сложности
+            if (node.group === 1) {
+                color.background = '#97C2FC'; // Синий - начальный
+            } else if (node.group === 2) {
+                color.background = '#FFB347'; // Оранжевый - средний
+            } else if (node.group === 3) {
+                color.background = '#FF6961'; // Красный - продвинутый
+            } else if (node.id === 'VICTORY') {
+                color.background = '#77DD77'; // Зеленый - победа
+            }
+
+            return {
+                id: node.id,
+                label: node.label,
+                title: `<div class="node-tooltip">
+                    <strong>${node.label}</strong><br>
+                    Тип: ${node.type}<br>
+                    Сложность: ${node.group}/3<br>
+                    ID: ${node.id}
+                </div>`,
+                color: color,
+                shape: 'box',
+                margin: 10,
+                font: { size: 14 },
+                borderWidth: 2
+            };
+        }));
+
+        // Создаем ребра для vis.js
+        const edges = new vis.DataSet(data.edges.map(function(edge) {
+            return {
+                from: edge.from,
+                to: edge.to,
+                label: edge.label,
+                title: edge.title,
+                arrows: 'to',
+                font: { size: 12, align: 'middle' },
+                color: { color: '#848484', highlight: '#FFA500' },
+                smooth: {
+                    type: 'curvedCW',
+                    roundness: 0.2
+                }
+            };
+        }));
+
+        // Контейнер для графа
+        const container = document.getElementById('graphContainer');
+
+        // Данные графа
+        const graphData = {
+            nodes: nodes,
+            edges: edges
+        };
+
+        // Опции графа
+        const options = {
+            layout: {
+                hierarchical: {
+                    enabled: true,
+                    direction: 'LR', // Слева направо
+                    sortMethod: 'directed',
+                    nodeSpacing: 150,
+                    levelSeparation: 200
+                }
+            },
+            physics: {
+                enabled: true,
+                hierarchicalRepulsion: {
+                    centralGravity: 0.0,
+                    springLength: 200,
+                    springConstant: 0.01,
+                    nodeDistance: 200,
+                    damping: 0.09
+                },
+                solver: 'hierarchicalRepulsion'
+            },
+            interaction: {
+                dragNodes: true,
+                dragView: true,
+                zoomView: true,
+                hover: true,
+                tooltipDelay: 200
+            },
+            nodes: {
+                shape: 'box',
+                shadow: true
+            },
+            edges: {
+                smooth: true,
+                shadow: true
+            }
+        };
+
+        // Создаем граф
+        const network = new vis.Network(container, graphData, options);
+
+        // Обработчики событий
+        network.on('click', function(params) {
+            if (params.nodes.length > 0) {
+                const nodeId = params.nodes[0];
+                const node = nodes.get(nodeId);
+                if (node) {
+                    // Показываем информацию о узле
+                    $('#nodeInfo').html(`
+                        <h5>${node.label}</h5>
+                        <p>ID: ${node.id}</p>
+                    `);
+                }
+            }
+        });
+
+        // Фильтрация по сложности
+        $('#filterLevel1').change(function() {
+            const show = $(this).is(':checked');
+            nodes.update(nodes.get().map(function(node) {
+                if (node.group === 1) {
+                    node.hidden = !show;
+                }
+                return node;
+            }));
+        });
+
+        // Анимация пути
+        $('#animatePath').click(function() {
+            // Находим путь от начальной сцены до победы
+            const startNode = nodes.get().find(n => n.group === 1);
+            if (startNode) {
+                network.selectNodes([startNode.id]);
+                network.focus(startNode.id, {
+                    scale: 1.5,
+                    animation: true
+                });
+            }
+        });
+    }).fail(function(xhr) {
+        console.error('Ошибка загрузки графа:', xhr);
+        $('#graphContainer').html(`
+            <div class="alert alert-danger">
+                Ошибка загрузки графа: ${xhr.responseJSON?.error || 'Неизвестная ошибка'}
+            </div>
+        `);
+    });
+
+    // Кнопки управления
+    $('#fitGraph').click(function() {
+        if (network) {
+            network.fit({ animation: true });
+        }
+    });
+
+    $('#resetView').click(function() {
+        if (network) {
+            network.setOptions({
+                layout: {
+                    hierarchical: {
+                        enabled: true
+                    }
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

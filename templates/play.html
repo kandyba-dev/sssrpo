@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Игра - WW2 Story Learning System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .scene-card {
+        transition: all 0.3s;
+        border-left: 5px solid #0d6efd;
+    }
+    .scene-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .action-btn {
+        margin: 5px;
+        transition: all 0.3s;
+    }
+    .action-btn:hover {
+        transform: scale(1.05);
+    }
+    .player-stats {
+        font-size: 0.9rem;
+    }
+    .stat-bar {
+        height: 10px;
+        margin-bottom: 5px;
+    }
+    .history-item {
+        padding: 5px 10px;
+        margin: 2px 0;
+        border-radius: 5px;
+        background: #f8f9fa;
+    }
+    .victory-banner {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    #sceneDifficulty {
+        font-size: 0.9rem;
+        padding: 5px 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Левая колонка: Игровой процесс -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="fas fa-gamepad"></i> Игровой процесс</h4>
+                <div>
+                    <span class="badge bg-light text-dark me-2" id="currentScore">Счет: {{ game_state.score|round|int }}</span>
+                    <button id="restartGame" class="btn btn-sm btn-warning">
+                        <i class="fas fa-redo"></i> Начать заново
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Текущая сцена -->
+                <div id="currentSceneSection">
+                    <div class="scene-card card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0" id="sceneName">{{ current_scene.name }}</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text" id="sceneDescription">{{ current_scene.description }}</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>Исторический контекст:</strong></p>
+                                    <p class="text-muted" id="historicalContext">{{ current_scene.historical_context }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>Образовательная ценность:</strong></p>
+                                    <p><span class="badge bg-info" id="educationalValue">{{ current_scene.educational_value }} очков</span></p>
+                                    <p class="mb-1"><strong>Сложность:</strong></p>
+                                    <p>
+                                        <span id="sceneDifficulty" class="badge
+                                            {% if current_scene.difficulty == 1 %}bg-success
+                                            {% elif current_scene.difficulty == 2 %}bg-warning
+                                            {% else %}bg-danger{% endif %}">
+                                            {% if current_scene.difficulty == 1 %}Начальная
+                                            {% elif current_scene.difficulty == 2 %}Средняя
+                                            {% else %}Продвинутая{% endif %}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Доступные действия -->
+                    <div class="mb-4">
+                        <h5><i class="fas fa-hand-point-right"></i> Выберите действие:</h5>
+                        <div id="actionsContainer" class="d-flex flex-wrap">
+                            {% for action in available_actions %}
+                            <button class="action-btn btn btn-outline-primary"
+                                    data-action="{{ action.value }}">
+                                {{ action.value }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Баннер победы (скрыт по умолчанию) -->
+                <div id="victoryBanner" class="victory-banner mb-4" style="display: none;">
+                    <h2><i class="fas fa-trophy"></i> ПОБЕДА!</h2>
+                    <p class="lead">Вы успешно прошли сюжет Великой Отечественной войны!</p>
+                    <p>Ваш итоговый счет: <span id="finalScore" class="h3">0</span> очков</p>
+                    <button id="playAgain" class="btn btn-light btn-lg mt-3">
+                        <i class="fas fa-redo"></i> Играть снова
+                    </button>
+                </div>
+
+                <!-- Результат действия -->
+                <div id="actionResult" class="alert" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка: Статистика и история -->
+    <div class="col-lg-4">
+        <!-- Статистика игрока -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Статистика игрока</h5>
+            </div>
+            <div class="card-body player-stats">
+                <div id="playerStats">
+                    <div class="mb-3">
+                        <strong>Военная мощь:</strong>
+                        <div class="progress stat-bar">
+                            <div id="militaryPowerBar" class="progress-bar bg-danger"
+                                 style="width: {{ game_state.player_state.military_power }}%"></div>
+                        </div>
+                        <span id="militaryPowerValue">{{ game_state.player_state.military_power|round|int }}%</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong>Моральный дух:</strong>
+                        <div class="progress stat-bar">
+                            <div id="moraleBar" class="progress-bar bg-warning"
+                                 style="width: {{ game_state.player_state.morale }}%"></div>
+                        </div>
+                        <span id="moraleValue">{{ game_state.player_state.morale|round|int }}%</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong>Ресурсы:</strong>
+                        <div class="progress stat-bar">
+                            <div id="resourcesBar" class="progress-bar bg-success"
+                                 style="width: {{ game_state.player_state.resources }}%"></div>
+                        </div>
+                        <span id="resourcesValue">{{ game_state.player_state.resources|round|int }}%</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong>Уровень знаний:</strong>
+                        <div class="d-flex align-items-center" id="knowledgeStars">
+                            {% for i in range(1, 4) %}
+                                {% if i <= game_state.player_state.knowledge_level %}
+                                <i class="fas fa-star text-warning me-1"></i>
+                                {% else %}
+                                <i class="far fa-star text-muted me-1"></i>
+                                {% endif %}
+                            {% endfor %}
+                            <span class="ms-2" id="knowledgeLevel">({{ game_state.player_state.knowledge_level }}/3)</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong>Историческая точность:</strong>
+                        <div class="progress stat-bar">
+                            <div id="accuracyBar" class="progress-bar bg-primary"
+                                 style="width: {{ game_state.player_state.historical_accuracy }}%"></div>
+                        </div>
+                        <span id="accuracyValue">{{ game_state.player_state.historical_accuracy|round|int }}%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- История игры -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> История игры</h5>
+            </div>
+            <div class="card-body">
+                <div id="gameHistory" style="max-height: 300px; overflow-y: auto;">
+                    {% for i in range(game_state.path_history|length) %}
+                    <div class="history-item">
+                        <small class="text-muted">Шаг {{ i+1 }}:</small><br>
+                        <strong>
+                            {% if game_state.path_history[i] in scenes %}
+                                {{ scenes[game_state.path_history[i]].name }}
+                            {% elif game_state.path_history[i] == 'VICTORY' %}
+                                ПОБЕДА
+                            {% else %}
+                                {{ game_state.path_history[i] }}
+                            {% endif %}
+                        </strong>
+                        {% if i < game_state.action_history|length %}
+                        <br><small>Действие: {{ game_state.action_history[i] }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Подсказки AI -->
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h5 class="mb-0"><i class="fas fa-robot"></i> Подсказка AI</h5>
+            </div>
+            <div class="card-body">
+                <p id="aiHint">
+                    На основе ваших знаний ({{ game_state.player_state.knowledge_level }}/3)
+                    и текущей ситуации, AI рекомендует выбирать исторически точные действия.
+                </p>
+                <small class="text-muted">
+                    <i class="fas fa-lightbulb"></i> Совет: Обращайте внимание на исторический контекст каждой сцены.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    let currentGameState = {{ game_state|tojson }};
+    let isGameActive = true;
+
+    // Обновление статистики на странице
+    function updatePlayerStats() {
+        $('#militaryPowerBar').css('width', currentGameState.player_state.military_power + '%');
+        $('#militaryPowerValue').text(Math.round(currentGameState.player_state.military_power) + '%');
+
+        $('#moraleBar').css('width', currentGameState.player_state.morale + '%');
+        $('#moraleValue').text(Math.round(currentGameState.player_state.morale) + '%');
+
+        $('#resourcesBar').css('width', currentGameState.player_state.resources + '%');
+        $('#resourcesValue').text(Math.round(currentGameState.player_state.resources) + '%');
+
+        $('#accuracyBar').css('width', currentGameState.player_state.historical_accuracy + '%');
+        $('#accuracyValue').text(Math.round(currentGameState.player_state.historical_accuracy) + '%');
+
+        // Обновляем звезды знаний
+        const knowledgeLevel = currentGameState.player_state.knowledge_level;
+        $('#knowledgeStars .fa-star').each(function(index) {
+            if (index < knowledgeLevel) {
+                $(this).removeClass('far').addClass('fas').removeClass('text-muted').addClass('text-warning');
+            } else {
+                $(this).removeClass('fas').addClass('far').removeClass('text-warning').addClass('text-muted');
+            }
+        });
+        $('#knowledgeLevel').text('(' + knowledgeLevel + '/3)');
+
+        // Обновляем счет
+        $('#currentScore').text('Счет: ' + Math.round(currentGameState.score));
+    }
+
+    // Добавление в историю
+    function addToHistory(sceneName, action) {
+        const historyDiv = $('#gameHistory');
+        const stepNumber = currentGameState.path_history.length;
+
+        const historyItem = `
+            <div class="history-item">
+                <small class="text-muted">Шаг ${stepNumber}:</small><br>
+                <strong>${sceneName}</strong>
+                ${action ? '<br><small>Действие: ' + action + '</small>' : ''}
+            </div>
+        `;
+
+        historyDiv.prepend(historyItem);
+    }
+
+    // Функция для выполнения действия
+    function performAction(action, button) {
+        if (!isGameActive) return;
+
+        // Визуальная обратная связь
+        button.prop('disabled', true).addClass('disabled');
+        $('.action-btn').not(button).prop('disabled', true);
+
+        // Показываем загрузку
+        $('#actionResult')
+            .removeClass('alert-success alert-danger alert-info')
+            .addClass('alert-info')
+            .html('<i class="fas fa-spinner fa-spin"></i> Обработка действия...')
+            .show();
+
+        // Отправка действия на сервер
+        $.post('/api/game/action', { action_str: action })
+            .done(function(response) {
+                if (response.success) {
+                    // Обновляем состояние игры
+                    currentGameState.scene_id = response.next_scene_id;
+                    currentGameState.player_state = response.player_state;
+                    currentGameState.score = response.total_score;
+                    currentGameState.path_history.push(response.next_scene_id);
+                    currentGameState.action_history.push(response.action_taken);
+
+                    // Обновляем статистику
+                    updatePlayerStats();
+
+                    // Показываем результат
+                    $('#actionResult')
+                        .removeClass('alert-info')
+                        .addClass('alert-success')
+                        .html(`
+                            <i class="fas fa-check-circle"></i>
+                            <strong>Выполнено:</strong> ${action}<br>
+                            <strong>Награда:</strong> +${response.reward.toFixed(1)} очков<br>
+                            <strong>Переход к:</strong> ${response.next_scene_name}
+                        `);
+
+                    // Добавляем в историю
+                    addToHistory(response.next_scene_name, action);
+
+                    // Обновляем подсказку AI
+                    updateAIHint();
+
+                    // Если победа
+                    if (response.is_victory) {
+                        showVictory(response.total_score);
+                    } else {
+                        // Загружаем следующую сцену через 2 секунды
+                        setTimeout(loadNextScene, 2000);
+                    }
+                }
+            })
+            .fail(function(xhr) {
+                $('#actionResult')
+                    .removeClass('alert-info')
+                    .addClass('alert-danger')
+                    .html(`
+                        <i class="fas fa-times-circle"></i>
+                        Ошибка: ${xhr.responseJSON?.error || 'Неизвестная ошибка'}
+                    `);
+
+                // Включаем кнопки обратно
+                $('.action-btn').prop('disabled', false).removeClass('disabled');
+            });
+    }
+
+    // Загрузка следующей сцены
+    function loadNextScene() {
+        $.get('/api/game/state')
+            .done(function(response) {
+                // Обновляем информацию о сцене
+                $('#sceneName').text(response.current_scene.name);
+                $('#sceneDescription').text(response.current_scene.description);
+                $('#historicalContext').text(response.current_scene.historical_context);
+                $('#educationalValue').text(response.current_scene.educational_value + ' очков');
+
+                // Обновляем сложность
+                const difficultyBadge = $('#sceneDifficulty');
+                difficultyBadge.removeClass('bg-success bg-warning bg-danger');
+
+                if (response.current_scene.difficulty === 1) {
+                    difficultyBadge.addClass('bg-success').text('Начальная');
+                } else if (response.current_scene.difficulty === 2) {
+                    difficultyBadge.addClass('bg-warning').text('Средняя');
+                } else {
+                    difficultyBadge.addClass('bg-danger').text('Продвинутая');
+                }
+
+                // Обновляем доступные действия
+                const actionsContainer = $('#actionsContainer');
+                actionsContainer.empty();
+
+                response.available_actions.forEach(function(action) {
+                    const button = $(`
+                        <button class="action-btn btn btn-outline-primary"
+                                data-action="${action}">
+                            ${action}
+                        </button>
+                    `);
+
+                    // Привязываем обработчик сразу
+                    button.click(function() {
+                        performAction(action, $(this));
+                    });
+
+                    actionsContainer.append(button);
+                });
+
+                // Скрываем результат действия
+                $('#actionResult').hide();
+
+                // Обновляем подсказку AI
+                updateAIHint();
+            })
+            .fail(function(xhr) {
+                console.error('Ошибка загрузки состояния:', xhr);
+                $('#actionResult')
+                    .removeClass('alert-success alert-info')
+                    .addClass('alert-danger')
+                    .html('<i class="fas fa-exclamation-triangle"></i> Ошибка загрузки следующей сцены')
+                    .show();
+
+                // Включаем кнопки обратно
+                $('.action-btn').prop('disabled', false).removeClass('disabled');
+            });
+    }
+
+    // Показ экрана победы
+    function showVictory(finalScore) {
+        isGameActive = false;
+
+        // Скрываем игровой интерфейс
+        $('#currentSceneSection').hide();
+        $('#actionResult').hide();
+
+        // Показываем баннер победы
+        $('#finalScore').text(Math.round(finalScore));
+        $('#victoryBanner').show();
+
+        // Обновляем статистику пользователя
+        updateUserStats();
+    }
+
+    // Обновление статистики пользователя
+    function updateUserStats() {
+        $.get('/api/game/history')
+            .done(function(response) {
+                console.log('Обновлена статистика:', response);
+                // Можно обновить UI с новой статистикой, если нужно
+            })
+            .fail(function(xhr) {
+                console.error('Ошибка обновления статистики:', xhr);
+            });
+    }
+
+    // Обновление подсказки AI
+    function updateAIHint() {
+        const knowledgeLevel = currentGameState.player_state.knowledge_level;
+        const accuracy = currentGameState.player_state.historical_accuracy;
+
+        let hint = '';
+        if (accuracy < 50) {
+            hint = 'Ваша историческая точность низкая. Старайтесь выбирать более исторически верные решения.';
+        } else if (accuracy < 80) {
+            hint = 'Хорошая историческая точность! Продолжайте в том же духе.';
+        } else {
+            hint = 'Отличная историческая точность! Вы хорошо знаете историю ВОВ.';
+        }
+
+        $('#aiHint').html(`
+            На основе ваших знаний (${knowledgeLevel}/3) и точности ${Math.round(accuracy)}%,
+            ${hint}
+        `);
+    }
+
+    // Перезапуск игры
+    $('#restartGame').click(function() {
+        if (confirm('Вы уверены, что хотите начать игру заново? Текущий прогресс будет потерян.')) {
+            $.post('/api/game/restart')
+                .done(function() {
+                    location.reload();
+                })
+                .fail(function(xhr) {
+                    alert('Ошибка перезапуска: ' + (xhr.responseJSON?.error || 'Неизвестная ошибка'));
+                });
+        }
+    });
+
+    // Играть снова
+    $('#playAgain').click(function() {
+        $.post('/api/game/restart')
+            .done(function() {
+                location.reload();
+            })
+            .fail(function(xhr) {
+                alert('Ошибка перезапуска: ' + (xhr.responseJSON?.error || 'Неизвестная ошибка'));
+            });
+    });
+
+    // Инициализация обработчиков для начальных кнопок действий
+    $('.action-btn').click(function() {
+        const action = $(this).data('action');
+        performAction(action, $(this));
+    });
+
+    // Инициализация
+    updatePlayerStats();
+    updateAIHint();
+});
+</script>
+{% endblock %}

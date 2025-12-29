@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Обучение модели - WW2 Story Learning System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .progress {
+        height: 25px;
+    }
+    .training-log {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h4 class="mb-0"><i class="fas fa-brain"></i> Обучение MDP/RL модели</h4>
+            </div>
+            <div class="card-body">
+                <p>Обучите модель на основе Q-learning для улучшения рекомендаций в игре.</p>
+
+                <form id="trainForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="episodes" class="form-label">Количество эпизодов:</label>
+                                <input type="range" class="form-range" id="episodes" name="episodes" min="10" max="1000" value="100" step="10">
+                                <div class="d-flex justify-content-between">
+                                    <span>10</span>
+                                    <span id="episodesValue">100</span>
+                                    <span>1000</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Текущая статистика:</label>
+                                <div id="modelStats">
+                                    <p class="mb-1">Эпизодов обучено: <span id="totalEpisodes">0</span></p>
+                                    <p class="mb-1">Средняя награда: <span id="avgReward">0</span></p>
+                                    <p class="mb-1">Средняя точность: <span id="avgAccuracy">0%</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="fas fa-play"></i> Начать обучение
+                        </button>
+                        <button type="button" id="updateStats" class="btn btn-outline-secondary">
+                            <i class="fas fa-sync-alt"></i> Обновить статистику
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line"></i> Прогресс обучения</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="progress mb-3">
+                            <div id="trainingProgress" class="progress-bar progress-bar-striped progress-bar-animated"
+                                 role="progressbar" style="width: 0%"></div>
+                        </div>
+                        <div id="trainingStatus" class="alert alert-info">
+                            Готово к обучению
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-clipboard-list"></i> Лог обучения</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="trainingLog" class="training-log">
+                            <!-- Лог будет добавляться здесь -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-info-circle"></i> Информация об обучении</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-exclamation-triangle"></i> Важно:</h6>
+                            <ul>
+                                <li>Обучение может занять несколько минут</li>
+                                <li>Модель обучается на исторических данных ВОВ</li>
+                                <li>После обучения улучшатся рекомендации в игре</li>
+                                <li>Данные автоматически сохраняются</li>
+                            </ul>
+                        </div>
+                        <div id="resultsTable" style="display: none;">
+                            <h6>Результаты обучения:</h6>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Эпизод</th>
+                                        <th>Награда</th>
+                                        <th>Точность</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultsBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Обновление значения слайдера
+    $('#episodes').on('input', function() {
+        $('#episodesValue').text($(this).val());
+    });
+
+    // Загрузка статистики модели
+    function loadModelStats() {
+        $.get('/api/model/stats', function(data) {
+            $('#totalEpisodes').text(data.total_episodes);
+            $('#avgReward').text(data.avg_reward.toFixed(2));
+            $('#avgAccuracy').text(data.avg_accuracy.toFixed(1) + '%');
+        });
+    }
+
+    // Загрузка начальной статистики
+    loadModelStats();
+
+    // Кнопка обновления статистики
+    $('#updateStats').click(loadModelStats);
+
+    // Форма обучения
+    $('#trainForm').submit(function(e) {
+        e.preventDefault();
+
+        const episodes = $('#episodes').val();
+        const progressBar = $('#trainingProgress');
+        const statusDiv = $('#trainingStatus');
+        const logDiv = $('#trainingLog');
+
+        // Сброс прогресса
+        progressBar.css('width', '0%');
+        progressBar.text('0%');
+        statusDiv.removeClass('alert-success alert-danger').addClass('alert-info');
+        statusDiv.html('<i class="fas fa-spinner fa-spin"></i> Начало обучения...');
+
+        // Очистка лога
+        logDiv.empty();
+
+        // Добавление в лог
+        function addToLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `<div class="alert alert-${type} py-2 mb-2">
+                <small>${timestamp}</small> ${message}
+            </div>`;
+            logDiv.prepend(logEntry);
+        }
+
+        addToLog('Запуск обучения...', 'info');
+
+        // Отправка запроса на обучение
+        $.post('/api/train', { episodes: episodes })
+            .done(function(data) {
+                // Обновление прогресса
+                let progress = 0;
+                const interval = setInterval(function() {
+                    progress += 1;
+                    progressBar.css('width', progress + '%');
+                    progressBar.text(progress + '%');
+
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                        statusDiv.removeClass('alert-info').addClass('alert-success');
+                        statusDiv.html('<i class="fas fa-check-circle"></i> Обучение завершено!');
+
+                        addToLog(`Обучение завершено. Обучено ${data.stats.total_episodes} эпизодов`, 'success');
+
+                        // Показываем результаты
+                        $('#resultsBody').empty();
+                        data.results.forEach(function(result) {
+                            $('#resultsBody').append(`
+                                <tr>
+                                    <td>${result.episode}</td>
+                                    <td>${result.reward.toFixed(2)}</td>
+                                    <td>${result.accuracy.toFixed(1)}%</td>
+                                </tr>
+                            `);
+                        });
+                        $('#resultsTable').show();
+
+                        // Обновляем статистику
+                        loadModelStats();
+                    }
+                }, 30); // Быстрая анимация для демонстрации
+
+                // Добавляем промежуточные логи
+                setTimeout(function() {
+                    addToLog('Инициализация модели...', 'info');
+                }, 500);
+
+                setTimeout(function() {
+                    addToLog('Обучение на исторических данных...', 'info');
+                }, 1500);
+
+                setTimeout(function() {
+                    addToLog('Оптимизация Q-table...', 'info');
+                }, 3000);
+
+            })
+            .fail(function(xhr) {
+                statusDiv.removeClass('alert-info').addClass('alert-danger');
+                statusDiv.html('<i class="fas fa-times-circle"></i> Ошибка обучения');
+                addToLog('Ошибка: ' + (xhr.responseJSON?.error || 'Неизвестная ошибка'), 'danger');
+                console.error(xhr);
+            });
+    });
+});
+</script>
+{% endblock %}
