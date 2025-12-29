@@ -1,0 +1,8 @@
+id,name,description,scene_type,historical_context,educational_value,difficulty,correct_historical_action
+victory,Победа,,,,0,0,
+stalingrad_start,Сталинград: Начало битвы,Сентябрь 1942. Немецкие войска подошли к Сталинграду. Ваша задача - организовать оборону города.,SceneType.BATTLE,Сталинградская битва (17.07.1942 - 02.02.1943),10,1,ActionType.DEFEND
+moscow_defense,Оборона Москвы,Октябрь 1941. Немецкие войска в 20 км от Москвы. Как защитить столицу?,SceneType.DECISION,Битва за Москву (30.09.1941 - 20.04.1942),8,1,ActionType.DEFEND
+kursk_battle,Курская дуга,Июль 1943. Крупнейшее танковое сражение. Немцы планируют операцию 'Цитадель'.,SceneType.BATTLE,Курская битва (05.07.1943 - 23.08.1943),15,2,ActionType.ATTACK
+leningrad_siege,Блокада Ленинграда,Зима 1942. Город в блокаде. Как организовать снабжение по 'Дороге жизни'?,SceneType.LOGISTICS,Блокада Ленинграда (08.09.1941 - 27.01.1944),12,2,ActionType.SUPPORT
+berlin_offensive,Штурм Берлина,Апрель 1945. Последний штурм. Как минимизировать потери при взятии города?,SceneType.BATTLE,Берлинская операция (16.04.1945 - 08.05.1945),20,3,ActionType.ATTACK
+yalta_conference,Ялтинская конференция,"Февраль 1945. Встреча лидеров СССР, США и Великобритании. Как отстаивать интересы СССР?",SceneType.DIPLOMACY,Ялтинская конференция (04-11.02.1945),18,3,ActionType.NEGOTIATE
